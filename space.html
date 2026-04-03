@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Space Blaster 🚀</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Arial', sans-serif;
+            background: #000;
+            display: flex; justify-content: center; align-items: center;
+            min-height: 100vh; padding: 10px;
+        }
+        .container { width: 100%; max-width: 700px; }
+        .header { text-align: center; color: #00ff00; margin-bottom: 20px; font-family: 'Courier New', monospace; }
+        .header h1 { font-size: 2.5em; margin-bottom: 10px; text-shadow: 0 0 10px #00ff00; }
+        .score-board { display: flex; justify-content: space-around; margin-bottom: 20px; gap: 10px; }
+        .score-item { background: rgba(0, 255, 0, 0.1); color: #00ff00; padding: 15px 25px; border-radius: 10px; font-size: 1.2em; font-weight: bold; flex: 1; text-align: center; border: 2px solid #00ff00; font-family: 'Courier New', monospace; }
+        #gameCanvas { display: block; width: 100%; background: radial-gradient(circle, #001a00 0%, #000 100%); border: 3px solid #00ff00; border-radius: 10px; margin-bottom: 20px; }
+        .controls { text-align: center; }
+        button { background: #00ff00; color: #000; border: 2px solid #00ff00; padding: 15px 40px; font-size: 1.1em; border-radius: 5px; cursor: pointer; font-weight: bold; font-family: 'Courier New', monospace; }
+        button:hover { background: #00cc00; }
+        .instructions { color: #00ff00; text-align: center; margin-top: 15px; font-size: 0.9em; font-family: 'Courier New', monospace; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header"><h1>🚀 SPACE BLASTER 🚀</h1></div>
+        <div class="score-board">
+            <div class="score-item"><div id="score">0</div><span>SCORE</span></div>
+            <div class="score-item"><div id="level">1</div><span>LEVEL</span></div>
+        </div>
+        <canvas id="gameCanvas"></canvas>
+        <div class="controls">
+            <button id="startBtn" onclick="toggleGame()">START GAME</button>
+        </div>
+        <div class="instructions">CLICK/TAP or ARROW KEYS to move · SPACE/TAP to shoot</div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        function resizeCanvas() { canvas.width = canvas.offsetWidth; canvas.height = Math.min(window.innerHeight * 0.6, 500); }
+        resizeCanvas();
+        window.addEventListener('resize', resizeCanvas);
+
+        let gameRunning = false, score = 0, level = 1;
+        let ship = { x: 0, y: 0, width: 30, height: 40, velocityX: 0, color: '#00ff00' };
+        let bullets = [];
+        let asteroids = [];
+        let stars = [];
+        let gameSpeed = 1;
+        let spawnRate = 100;
+        let frameCount = 0;
+        let keys = {};
+
+        ship.x = canvas.width / 2 - ship.width / 2;
+        ship.y = canvas.height - 80;
+
+        function drawStars() {
+            ctx.fillStyle = '#fff';
+            stars.forEach(star => {
+                ctx.fillRect(star.x, star.y, 1, 1);
+                star.y += star.speed;
+                if (star.y > canvas.height) {
+                    star.y = 0;
+                    star.x = Math.random() * canvas.width;
+                }
+            });
+        }
+
+        function drawShip() {
+            ctx.fillStyle = ship.color;
+            ctx.beginPath();
+            ctx.moveTo(ship.x + ship.width / 2, ship.y);
+            ctx.lineTo(ship.x + ship.width, ship.y + ship.height);
+            ctx.lineTo(ship.x, ship.y + ship.height);
+            ctx.closePath();
+            ctx.fill();
+        }
+
+        function drawBullets() {
+            ctx.fillStyle = '#ffff00';
+            bullets.forEach((bullet, idx) => {
+                ctx.fillRect(bullet.x, bullet.y, 3, 10);
+                bullet.y -= 8;
+                if (bullet.y < 0) bullets.splice(idx, 1);
+            });
+        }
+
+        function drawAsteroids() {
+            asteroids.forEach((ast, idx) => {
+                ctx.fillStyle = ast.color;
+                ctx.beginPath();
+                ctx.arc(ast.x, ast.y, ast.radius, 0, Math.PI * 2);
+                ctx.fill();
+                ast.y += gameSpeed * ast.speed;
+                ast.x += ast.velocityX;
+                if (ast.y > canvas.height) asteroids.splice(idx, 1);
+            });
+        }
+
+        function spawnAsteroid() {
+            frameCount++;
+            if (frameCount % spawnRate === 0) {
+                const colors = ['#ff6b6b', '#ff9ff3', '#feca57', '#48dbfb', '#1dd1a1'];
+                asteroids.push({
+                    x: Math.random() * canvas.width,
+                    y: -30,
+                    radius: 15 + Math.random() * 15,
+                    color: colors[Math.floor(Math.random() * colors.length)],
+                    speed: 1 + Math.random() * 2,
+                    velocityX: (Math.random() - 0.5) * 2
+                });
+            }
+        }
+
+        function checkCollisions() {
+            bullets.forEach((bullet, bidx) => {
+                asteroids.forEach((ast, aidx) => {
+                    const dx = bullet.x - ast.x;
+                    const dy = bullet.y - ast.y;
+                    const distance = Math.sqrt(dx * dx + dy * dy);
+                    if (distance < ast.radius + 5) {
+                        bullets.splice(bidx, 1);
+                        asteroids.splice(aidx, 1);
+                        score += 10;
+                        document.getElementById('score').textContent = score;
+                        const newLevel = Math.floor(score / 100) + 1;
+                        if (newLevel > level) {
+                            level = newLevel;
+                            document.getElementById('level').textContent = level;
+                            gameSpeed += 0.3;
+                            spawnRate = Math.max(40, 100 - level * 10);
+                        }
+                    }
+                });
+            });
+
+            asteroids.forEach(ast => {
+                const dx = ship.x + ship.width / 2 - ast.x;
+                const dy = ship.y + ship.height / 2 - ast.y;
+                const distance = Math.sqrt(dx * dx + dy * dy);
+                if (distance < ast.radius + 15) {
+                    gameRunning = false;
+                    document.getElementById('startBtn').textContent = 'GAME OVER! SCORE: ' + score + ' - RESTART';
+                }
+            });
+        }
+
+        function updateShip() {
+            if (keys['ArrowLeft'] || keys['a']) ship.x = Math.max(0, ship.x - 5);
+            if (keys['ArrowRight'] || keys['d']) ship.x = Math.min(canvas.width - ship.width, ship.x + 5);
+        }
+
+        function shoot() {
+            bullets.push({
+                x: ship.x + ship.width / 2,
+                y: ship.y
+            });
+        }
+
+        function draw() {
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.1)';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            drawStars();
+            drawShip();
+            drawBullets();
+            drawAsteroids();
+            updateShip();
+            checkCollisions();
+        }
+
+        function startGame() {
+            gameRunning = true;
+            score = 0;
+            level = 1;
+            gameSpeed = 1;
+            frameCount = 0;
+            bullets = [];
+            asteroids = [];
+            spawnRate = 100;
+            document.getElementById('startBtn').textContent = 'STOP GAME';
+            document.getElementById('score').textContent = '0';
+            document.getElementById('level').textContent = '1';
+            gameLoop();
+        }
+
+        function stopGame() {
+            gameRunning = false;
+            document.getElementById('startBtn').textContent = 'START GAME';
+        }
+
+        function toggleGame() {
+            if (!gameRunning) {
+                startGame();
+            } else {
+                stopGame();
+            }
+        }
+
+        function gameLoop() {
+            if (!gameRunning) return;
+            draw();
+            spawnAsteroid();
+            requestAnimationFrame(gameLoop);
+        }
+
+        // Star field
+        for (let i = 0; i < 100; i++) {
+            stars.push({
+                x: Math.random() * canvas.width,
+                y: Math.random() * canvas.height,
+                speed: 0.5 + Math.random() * 1
+            });
+        }
+
+        document.addEventListener('keydown', (e) => {
+            keys[e.key] = true;
+            if (e.code === 'Space') {
+                e.preventDefault();
+                if (gameRunning) shoot();
+            }
+        });
+
+        document.addEventListener('keyup', (e) => {
+            keys[e.key] = false;
+        });
+
+        let touchStartX = 0;
+        canvas.addEventListener('touchstart', (e) => {
+            touchStartX = e.touches[0].clientX;
+        });
+
+        canvas.addEventListener('touchmove', (e) => {
+            if (!gameRunning) return;
+            const touchX = e.touches[0].clientX;
+            const diff = touchX - touchStartX;
+            ship.x = Math.max(0, Math.min(canvas.width - ship.width, ship.x + diff / 20));
+            touchStartX = touchX;
+        });
+
+        canvas.addEventListener('click', () => {
+            if (gameRunning) shoot();
+        });
+
+        canvas.addEventListener('touchend', () => {
+            if (gameRunning) shoot();
+        });
+    </script>
+</body>
+</html>
