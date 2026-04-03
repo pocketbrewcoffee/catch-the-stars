@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Urdu Words - Learn 🎓</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Arial', sans-serif;
+            background: linear-gradient(135deg, #FF6B6B 0%, #FFE66D 100%);
+            display: flex; justify-content: center; align-items: center;
+            min-height: 100vh; padding: 10px;
+        }
+        .container { width: 100%; max-width: 600px; }
+        .header { text-align: center; color: white; margin-bottom: 20px; }
+        .header h1 { font-size: 2.5em; margin-bottom: 10px; text-shadow: 2px 2px 4px rgba(0,0,0,0.3); }
+        .score-board { display: flex; justify-content: space-around; margin-bottom: 20px; gap: 10px; }
+        .score-item { background: rgba(255, 255, 255, 0.2); color: white; padding: 15px 25px; border-radius: 10px; font-size: 1.2em; font-weight: bold; flex: 1; text-align: center; }
+        .game-area { background: white; border-radius: 15px; padding: 30px; margin-bottom: 20px; box-shadow: 0 10px 40px rgba(0,0,0,0.2); }
+        .urdu-word { font-size: 3em; text-align: center; margin-bottom: 30px; font-weight: bold; color: #FF6B6B; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        .options { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+        .option {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 20px;
+            border-radius: 10px;
+            font-size: 1.1em;
+            cursor: pointer;
+            font-weight: bold;
+            transition: transform 0.2s, box-shadow 0.2s;
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+        .option:hover { transform: translateY(-2px); box-shadow: 0 7px 20px rgba(102, 126, 234, 0.6); }
+        .option:active { transform: translateY(0); }
+        .option.correct { background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%); }
+        .option.wrong { background: linear-gradient(135deg, #eb3349 0%, #f45c43 100%); }
+        .feedback { text-align: center; font-size: 1.5em; margin-top: 20px; min-height: 30px; }
+        .controls { text-align: center; }
+        button { background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%); color: white; border: none; padding: 15px 40px; font-size: 1.1em; border-radius: 25px; cursor: pointer; font-weight: bold; }
+        @media (max-width: 600px) {
+            .header h1 { font-size: 2em; }
+            .urdu-word { font-size: 2.5em; }
+            .option { font-size: 1em; padding: 15px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header"><h1>🎓 Urdu Words 🎓</h1></div>
+        <div class="score-board">
+            <div class="score-item"><div id="score">0</div><span>Correct</span></div>
+            <div class="score-item"><div id="level">1</div><span>Level</span></div>
+        </div>
+        <div class="game-area">
+            <div class="urdu-word" id="urduWord">کتاب</div>
+            <div class="options" id="options"></div>
+            <div class="feedback" id="feedback"></div>
+        </div>
+        <div class="controls">
+            <button id="startBtn" onclick="toggleGame()">Start Game</button>
+        </div>
+    </div>
+
+    <script>
+        const words = [
+            { urdu: 'کتاب', english: 'Book' },
+            { urdu: 'گھر', english: 'House' },
+            { urdu: 'پانی', english: 'Water' },
+            { urdu: 'درخت', english: 'Tree' },
+            { urdu: 'چاند', english: 'Moon' },
+            { urdu: 'سورج', english: 'Sun' },
+            { urdu: 'سیب', english: 'Apple' },
+            { urdu: 'پھول', english: 'Flower' },
+            { urdu: 'دوست', english: 'Friend' },
+            { urdu: 'خاندان', english: 'Family' },
+            { urdu: 'کھیل', english: 'Play' },
+            { urdu: 'پڑھنا', english: 'Read' },
+            { urdu: 'لکھنا', english: 'Write' },
+            { urdu: 'سنا', english: 'Listen' },
+            { urdu: 'خوشبو', english: 'Fragrance' },
+        ];
+
+        let score = 0, level = 1, gameRunning = false, currentWord, optionsData;
+
+        function getRandomWords(count) {
+            const shuffled = [...words].sort(() => Math.random() - 0.5);
+            return shuffled.slice(0, count);
+        }
+
+        function startGame() {
+            gameRunning = true;
+            score = 0;
+            level = 1;
+            document.getElementById('startBtn').textContent = 'Stop Game';
+            nextQuestion();
+        }
+
+        function stopGame() {
+            gameRunning = false;
+            document.getElementById('startBtn').textContent = 'Start Game';
+            document.getElementById('feedback').textContent = '';
+            document.getElementById('urduWord').textContent = 'شروع کریں';
+            document.getElementById('options').innerHTML = '';
+        }
+
+        function toggleGame() {
+            if (!gameRunning) {
+                startGame();
+            } else {
+                stopGame();
+            }
+        }
+
+        function nextQuestion() {
+            if (!gameRunning) return;
+
+            const optionCount = Math.min(4, 2 + level);
+            const selectedWords = getRandomWords(optionCount);
+            currentWord = selectedWords[0];
+
+            document.getElementById('urduWord').textContent = currentWord.urdu;
+            document.getElementById('feedback').textContent = '';
+
+            const optionsContainer = document.getElementById('options');
+            optionsContainer.innerHTML = '';
+
+            selectedWords.sort(() => Math.random() - 0.5).forEach(word => {
+                const btn = document.createElement('button');
+                btn.className = 'option';
+                btn.textContent = word.english;
+                btn.onclick = () => checkAnswer(word.english);
+                optionsContainer.appendChild(btn);
+            });
+        }
+
+        function checkAnswer(selected) {
+            if (!gameRunning) return;
+
+            const buttons = document.querySelectorAll('.option');
+            buttons.forEach(btn => btn.onclick = null);
+
+            if (selected === currentWord.english) {
+                score += 10;
+                document.getElementById('score').textContent = score;
+                document.getElementById('feedback').textContent = '✅ Correct!';
+                
+                buttons.forEach(btn => {
+                    if (btn.textContent === currentWord.english) {
+                        btn.classList.add('correct');
+                    }
+                });
+
+                const newLevel = Math.floor(score / 50) + 1;
+                if (newLevel > level) {
+                    level = newLevel;
+                    document.getElementById('level').textContent = level;
+                }
+
+                setTimeout(nextQuestion, 1500);
+            } else {
+                document.getElementById('feedback').textContent = '❌ Try again!';
+                buttons.forEach(btn => {
+                    if (btn.textContent === currentWord.english) {
+                        btn.classList.add('correct');
+                    } else if (btn.textContent === selected) {
+                        btn.classList.add('wrong');
+                    }
+                });
+                setTimeout(nextQuestion, 1500);
+            }
+        }
+    </script>
+</body>
+</html>
