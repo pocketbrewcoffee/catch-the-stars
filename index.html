@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Catch the Stars 🌟</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Arial', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            display: flex; justify-content: center; align-items: center;
+            min-height: 100vh; padding: 10px;
+        }
+        .container { width: 100%; max-width: 600px; }
+        .header { text-align: center; color: white; margin-bottom: 20px; }
+        .header h1 { font-size: 2.5em; margin-bottom: 10px; text-shadow: 2px 2px 4px rgba(0,0,0,0.3); }
+        .score-board { display: flex; justify-content: space-around; margin-bottom: 20px; gap: 10px; }
+        .score-item { background: rgba(255, 255, 255, 0.2); color: white; padding: 15px 25px; border-radius: 10px; font-size: 1.2em; font-weight: bold; flex: 1; text-align: center; }
+        #gameCanvas { display: block; width: 100%; background: linear-gradient(180deg, #1a1a2e 0%, #16213e 100%); border-radius: 15px; cursor: crosshair; margin-bottom: 20px; }
+        button { background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%); color: white; border: none; padding: 15px 40px; font-size: 1.1em; border-radius: 25px; cursor: pointer; font-weight: bold; }
+        button:hover { transform: translateY(-2px); }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header"><h1>🌟 Catch the Stars 🌟</h1></div>
+        <div class="score-board">
+            <div class="score-item"><div id="score">0</div><span>Score</span></div>
+            <div class="score-item"><div id="level">1</div><span>Level</span></div>
+            <div class="score-item"><div id="starsLeft">0</div><span>Stars</span></div>
+        </div>
+        <canvas id="gameCanvas"></canvas>
+        <div style="text-align: center;"><button onclick="toggleGame()">Start Game</button></div>
+    </div>
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        function resizeCanvas() { canvas.width = canvas.offsetWidth; canvas.height = Math.min(window.innerHeight * 0.6, 500); }
+        resizeCanvas();
+        window.addEventListener('resize', resizeCanvas);
+        let score = 0, level = 1, gameRunning = false, stars = [], starsPerRound = 5;
+        class Star {
+            constructor() {
+                this.x = Math.random() * (canvas.width - 40) + 20;
+                this.y = Math.random() * (canvas.height - 40) + 20;
+                this.radius = 20;
+                const colors = ['#FFD700', '#FFA500', '#FF69B4', '#87CEEB', '#98FB98', '#FFB6C1'];
+                this.color = colors[Math.floor(Math.random() * colors.length)];
+                this.pulsePhase = Math.random() * Math.PI * 2;
+            }
+            draw() {
+                this.pulsePhase += 0.05;
+                const pulseSize = Math.sin(this.pulsePhase) * 3;
+                ctx.fillStyle = this.color;
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.radius + pulseSize, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.strokeStyle = 'rgba(255, 255, 255, 0.5)';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.radius + pulseSize + 3, 0, Math.PI * 2);
+                ctx.stroke();
+            }
+            isClicked(mx, my) { return Math.sqrt((mx - this.x) ** 2 + (my - this.y) ** 2) < this.radius + 10; }
+        }
+        function spawnStars() { stars = []; for (let i = 0; i < starsPerRound; i++) stars.push(new Star()); document.getElementById('starsLeft').textContent = stars.length; }
+        function draw() { ctx.fillStyle = 'rgba(26, 26, 46, 0.1)'; ctx.fillRect(0, 0, canvas.width, canvas.height); stars.forEach(s => s.draw()); }
+        function update() { if (gameRunning) { draw(); requestAnimationFrame(update); } }
+        function toggleGame() { gameRunning = !gameRunning; if (gameRunning) { score = 0; level = 1; starsPerRound = 5; spawnStars(); update(); } else { ctx.clearRect(0, 0, canvas.width, canvas.height); } }
+        canvas.addEventListener('click', (e) => {
+            if (!gameRunning) return;
+            const rect = canvas.getBoundingClientRect();
+            const mx = e.clientX - rect.left, my = e.clientY - rect.top;
+            for (let i = 0; i < stars.length; i++) {
+                if (stars[i].isClicked(mx, my)) {
+                    score += 10; stars.splice(i, 1);
+                    document.getElementById('score').textContent = score;
+                    document.getElementById('starsLeft').textContent = stars.length;
+                    const newLevel = Math.floor(score / 50) + 1;
+                    if (newLevel > level) { level = newLevel; starsPerRound += 2; document.getElementById('level').textContent = level; spawnStars(); }
+                    if (stars.length > 0) stars.push(new Star());
+                    break;
+                }
+            }
+        });
+        canvas.addEventListener('touchstart', (e) => {
+            if (!gameRunning) return;
+            e.preventDefault();
+            const rect = canvas.getBoundingClientRect();
+            const touch = e.touches[0];
+            const mx = touch.clientX - rect.left, my = touch.clientY - rect.top;
+            for (let i = 0; i < stars.length; i++) {
+                if (stars[i].isClicked(mx, my)) {
+                    score += 10; stars.splice(i, 1);
+                    document.getElementById('score').textContent = score;
+                    document.getElementById('starsLeft').textContent = stars.length;
+                    const newLevel = Math.floor(score / 50) + 1;
+                    if (newLevel > level) { level = newLevel; starsPerRound += 2; document.getElementById('level').textContent = level; spawnStars(); }
+                    if (stars.length > 0) stars.push(new Star());
+                    break;
+                }
+            }
+        });
+    </script>
+</body>
+</html>
